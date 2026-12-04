@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-plus-device-cert"
+        version="1.0.0">
+
+    <name>PlusDeviceCert</name>
+    <description>Ondertekent een server-challenge met een door de MDM geïnstalleerd clientcertificaat (Android KeyChain).</description>
+    <license>UNLICENSED</license>
+    <keywords>certificate,keychain,mdm,device,authentication</keywords>
+
+    <engines>
+        <engine name="cordova-android" version=">=9.0.0"/>
+    </engines>
+
+    <js-module src="www/PlusDeviceCert.js" name="PlusDeviceCert">
+        <clobbers target="cordova.plugins.PlusDeviceCert"/>
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="PlusDeviceCert">
+                <param name="android-package" value="com.plus.devicecert.PlusDeviceCert"/>
+            </feature>
+        </config-file>
+
+        <source-file src="src/android/PlusDeviceCert.java" target-dir="src/com/plus/devicecert"/>
+    </platform>
+</plugin>

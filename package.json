@@ -1,0 +1,17 @@
+{
+  "name": "cordova-plugin-plus-device-cert",
+  "version": "1.0.0",
+  "description": "Ondertekent een server-challenge met een door de MDM geïnstalleerd clientcertificaat (Android KeyChain).",
+  "private": true,
+  "license": "UNLICENSED",
+  "cordova": {
+    "id": "cordova-plugin-plus-device-cert",
+    "platforms": ["android"]
+  },
+  "keywords": ["ecosystem:cordova", "cordova-android", "certificate", "keychain", "mdm"],
+  "engines": {
+    "cordovaDependencies": {
+      "1.0.0": { "cordova-android": ">=9.0.0" }
+    }
+  }
+}

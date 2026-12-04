@@ -1,0 +1,7 @@
+node_modules/
+*.p12
+*.pfx
+*.key
+*.zip
+.DS_Store
+Thumbs.db
