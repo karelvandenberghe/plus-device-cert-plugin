@@ -13,9 +13,9 @@ Alleen toestellen met het door de MDM uitgerolde certificaat kunnen zo inloggen.
 App (Zebra)                                O11 server
 -----------                                ----------
 1. Login-scherm               ──────────►  GetDeviceChallenge  → ChallengeId + Nonce (Base64)
-2. signChallenge(alias, nonce)             (plugin: SHA256withRSA over de ruwe nonce-bytes)
+2. signChallenge(alias, nonce)             (plugin: SHA256withRSA over "DEVICECERT-CHALLENGE-V1:" + nonce-bytes)
 3. Login(..., ChallengeId,    ──────────►  Challenge geldig + ongebruikt → markeer gebruikt
-         Signature, Certificate)           DeviceCertificationVerify → pas dan User_Login
+         Signature, Certificate)           DeviceCertVerify.VerifyChallengeSignature → pas dan User_Login
 ```
 
 ## API
@@ -39,13 +39,20 @@ Resultaat:
 | `algorithm` | `SHA256withRSA` (of `SHA256withECDSA` bij een EC-sleutel) |
 | `alias` | Gebruikte alias |
 
-**Belangrijk voor de server:** de handtekening is gezet over de **ruwe bytes** van de gedecodeerde nonce,
-niet over de Base64-tekst. In .NET dus:
+**Belangrijk voor de server:** sinds versie 1.1.0 is de handtekening gezet over
+`ASCII("DEVICECERT-CHALLENGE-V1:")` gevolgd door de **ruwe bytes** van de gedecodeerde nonce
+(niet de Base64-tekst). Dit is `ContextPrefix` in de extensie `DeviceCertVerify`; beide moeten exact gelijk zijn.
+Door die vaste prefix kan de sleutel alleen challenges ondertekenen en geen willekeurige andere data. In .NET:
 
 ```csharp
-rsa.VerifyData(Convert.FromBase64String(nonce), Convert.FromBase64String(signature),
+byte[] prefix = Encoding.ASCII.GetBytes("DEVICECERT-CHALLENGE-V1:");
+byte[] nonce  = Convert.FromBase64String(nonceBase64);
+byte[] message = prefix.Concat(nonce).ToArray();
+rsa.VerifyData(message, Convert.FromBase64String(signature),
                HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 ```
+
+Versie 1.0.0 ondertekende de nonce zonder prefix en werkt niet met `DeviceCertVerify`.
 
 ### `requestAccess(options, success, error)`
 
@@ -82,12 +89,12 @@ Maak een module (bv. `PlusDeviceCert_Plugin`) met in de **Extensibility Configur
 ```json
 {
   "plugin": {
-    "url": "https://github.com/karelvandenberghe/plus-device-cert-plugin.git#1.0.0"
+    "url": "https://github.com/karelvandenberghe/plus-device-cert-plugin.git#1.1.0"
   }
 }
 ```
 
-Gebruik altijd een **tag** (`#1.0.0`), zodat een nieuwe commit niet ongemerkt in een build terechtkomt.
+Gebruik altijd een **tag** (`#1.1.0`), zodat een nieuwe commit niet ongemerkt in een build terechtkomt.
 Blijft de repo privé, lever de plugin dan als zip-resource aan in plaats van via de URL
 (zie de OutSystems-documentatie voor jullie MABS-versie). Zet nooit een GitHub-token in de URL.
 

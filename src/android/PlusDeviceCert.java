@@ -36,6 +36,13 @@ public class PlusDeviceCert extends CordovaPlugin {
     private static final int MAX_NONCE_BYTES = 1024;
     private static final String[] KEY_TYPES = new String[]{"RSA", "EC"};
 
+    /**
+     * Vaste tekst die vóór de nonce-bytes wordt gezet voordat er ondertekend wordt.
+     * Moet EXACT gelijk zijn aan ContextPrefix in de extensie DeviceCertVerify
+     * (DeviceCertVerifier.cs). Zo kan de sleutel alleen challenges ondertekenen.
+     */
+    static final String CONTEXT_PREFIX = "DEVICECERT-CHALLENGE-V1:";
+
     // Foutcodes (ook gedocumenteerd in README.md)
     static final String INVALID_INPUT = "INVALID_INPUT";
     static final String KEY_NOT_ACCESSIBLE = "KEY_NOT_ACCESSIBLE";
@@ -184,7 +191,7 @@ public class PlusDeviceCert extends CordovaPlugin {
         try {
             Signature s = Signature.getInstance(algorithm);
             s.initSign(key);
-            s.update(nonce);
+            s.update(buildMessage(nonce));
             byte[] signature = s.sign();
 
             JSONObject r = new JSONObject();
@@ -248,6 +255,15 @@ public class PlusDeviceCert extends CordovaPlugin {
     }
 
     // ---------------------------------------------------------------------------------------------
+
+    /** Het ondertekende bericht: ASCII(CONTEXT_PREFIX) + nonce-bytes. */
+    static byte[] buildMessage(byte[] nonce) {
+        byte[] prefix = CONTEXT_PREFIX.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] message = new byte[prefix.length + nonce.length];
+        System.arraycopy(prefix, 0, message, 0, prefix.length);
+        System.arraycopy(nonce, 0, message, prefix.length, nonce.length);
+        return message;
+    }
 
     private static String signatureAlgorithm(PrivateKey key) {
         String a = key.getAlgorithm();
