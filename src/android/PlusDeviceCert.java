@@ -27,9 +27,14 @@ import java.security.cert.X509Certificate;
  *  - requestAccess(alias)
  *      -> { alias }
  *  - getStatus(alias)
- *      -> { accessible, alias, subject?, issuer?, notAfter? }
+ *      -> { accessible, alias, subject?, issuer?, notAfter?, error? }
  *
  * Fouten worden altijd teruggegeven als { code, message }.
+ *
+ * Android-versies: Android 10+ geeft bij KeyChain.getPrivateKey null terug als de app
+ * nog geen toegang heeft; Android 9 en lager gooien dan een KeyChainException
+ * ("uid ... doesn't have permission to access the requested alias"). Beide gevallen
+ * worden hier als "nog geen toegang" behandeld, zodat de toegangsvraag ook op 8.x verschijnt.
  */
 public class PlusDeviceCert extends CordovaPlugin {
 
@@ -132,15 +137,17 @@ public class PlusDeviceCert extends CordovaPlugin {
         }
 
         Context ctx = cordova.getActivity().getApplicationContext();
-        PrivateKey key;
-        X509Certificate[] chain;
+        PrivateKey key = null;
+        X509Certificate[] chain = null;
+        String noAccessDetail = null;
         try {
-            // Geeft null als de alias niet bestaat of deze app er (nog) geen toegang toe heeft.
+            // Android 10+: null als de alias niet bestaat of deze app er (nog) geen toegang toe heeft.
             key = KeyChain.getPrivateKey(ctx, alias);
             chain = key == null ? null : KeyChain.getCertificateChain(ctx, alias);
         } catch (KeyChainException e) {
-            fail(cb, KEYCHAIN_ERROR, "Fout bij het ophalen van het certificaat: " + e.getMessage());
-            return;
+            // Android 9 en lager: geen toegang = exception in plaats van null.
+            noAccessDetail = e.getMessage();
+            key = null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             fail(cb, KEYCHAIN_ERROR, "Ophalen van het certificaat is onderbroken.");
@@ -149,8 +156,12 @@ public class PlusDeviceCert extends CordovaPlugin {
 
         if (key == null) {
             if (!autoRequest) {
-                fail(cb, KEY_NOT_ACCESSIBLE,
-                        "Certificaat '" + alias + "' bestaat niet op dit toestel of de app heeft er geen toegang toe.");
+                if (noAccessDetail != null) {
+                    fail(cb, KEYCHAIN_ERROR, "Fout bij het ophalen van het certificaat: " + noAccessDetail);
+                } else {
+                    fail(cb, KEY_NOT_ACCESSIBLE,
+                            "Certificaat '" + alias + "' bestaat niet op dit toestel of de app heeft er geen toegang toe.");
+                }
                 return;
             }
             // Eénmalig toegang vragen. Op een beheerd toestel kan de MDM dit stil beantwoorden.
@@ -214,7 +225,14 @@ public class PlusDeviceCert extends CordovaPlugin {
         JSONObject r = new JSONObject();
         try {
             r.put("alias", alias);
-            PrivateKey key = KeyChain.getPrivateKey(ctx, alias);
+            PrivateKey key;
+            try {
+                key = KeyChain.getPrivateKey(ctx, alias);
+            } catch (KeyChainException e) {
+                // Android 9 en lager: geen toegang = exception.
+                key = null;
+                r.put("error", e.getMessage());
+            }
             r.put("accessible", key != null);
             if (key != null) {
                 X509Certificate[] chain = KeyChain.getCertificateChain(ctx, alias);

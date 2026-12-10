@@ -89,12 +89,12 @@ Maak een module (bv. `PlusDeviceCert_Plugin`) met in de **Extensibility Configur
 ```json
 {
   "plugin": {
-    "url": "https://github.com/karelvandenberghe/plus-device-cert-plugin.git#1.1.0"
+    "url": "https://github.com/karelvandenberghe/plus-device-cert-plugin.git#1.2.0"
   }
 }
 ```
 
-Gebruik altijd een **tag** (`#1.1.0`), zodat een nieuwe commit niet ongemerkt in een build terechtkomt.
+Gebruik altijd een **tag** (`#1.2.0`), zodat een nieuwe commit niet ongemerkt in een build terechtkomt.
 Blijft de repo privé, lever de plugin dan als zip-resource aan in plaats van via de URL
 (zie de OutSystems-documentatie voor jullie MABS-versie). Zet nooit een GitHub-token in de URL.
 
@@ -146,7 +146,7 @@ Voeg op dezelfde manier eventueel `GetStatus` toe voor een diagnosescherm.
 1. Zet `plus-zebra-device.p12` op een test-Zebra.
 2. *Instellingen → Beveiliging → Versleuteling en referenties → Certificaat installeren → VPN- en app-gebruikerscertificaat*.
 3. Geef als naam exact de alias: `plus-zebra-device-auth`.
-4. Start de app en log in: Android toont eenmalig een dialoog om het certificaat te kiezen. Daarna niet meer.
+4. Start de app en log in: Android toont eenmalig een dialoog om het certificaat te kiezen. Daarna niet meer. Werkt ook op Android 8.x/9 (vanaf 1.2.0), waar de KeyChain bij ontbrekende toegang een fout gooit in plaats van null terug te geven.
 
 Via Workspace ONE moet die dialoog **niet** verschijnen. Verschijnt hij toch, dan heeft QPR de
 stille certificaattoegang voor deze app nog niet ingesteld.
